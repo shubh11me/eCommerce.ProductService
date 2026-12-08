@@ -32,4 +32,9 @@ ENV MYSQL_PASSWORD=admin
 ENV MYSQL_PORT=3306	
 ENV MYSQL_DB=db	
 ENV MYSQL_USER=admin	
+ENV RabbitMQ_HostName=rabbitmq
+ENV RabbitMQ_UserName=new_man
+ENV RabbitMQ_Password=password123*
+ENV RabbitMQ_Port=5672
+ENV RabbitMQ_exchangeName=products.exchange
 ENTRYPOINT ["dotnet", "ProductService.API.dll"]

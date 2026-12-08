@@ -1,5 +1,6 @@
 using AutoMapper;
 using BuisnessLogicLayer.DTO;
+using BuisnessLogicLayer.RabbitMQ;
 using BuisnessLogicLayer.Validations;
 using DataAccessLayer.Entities;
 using DataAccessLayer.RepositoryContracts;
@@ -13,13 +14,15 @@ namespace BuisnessLogicLayer.Services
         private readonly IValidator<ProdcutAddRequest> _productAddValidator;
         private readonly IValidator<ProductUpdateRequest> _productUpdateValidator;
         private readonly IMapper _mapper;
-        public ProductService(IProductRepository repo, IMapper mapper)
+        private readonly IRabbitMQPublisher _rabbitmqPublisher;
+        public ProductService(IProductRepository repo, IMapper mapper, IRabbitMQPublisher rabbitmqPublisher)
         {
             _repo = repo;
             ValidatorFactory validatorfactory = new ValidatorFactory();
             _productAddValidator = validatorfactory.GetValidator<ProdcutAddRequest>();
             _productUpdateValidator = validatorfactory.GetValidator<ProductUpdateRequest>();
             _mapper = mapper;
+            _rabbitmqPublisher = rabbitmqPublisher;
         }
 
         public async Task<ProductResponse?> AddProduct(ProdcutAddRequest request)
@@ -75,13 +78,19 @@ namespace BuisnessLogicLayer.Services
             var existing = await _repo.GetProductById(request.ProductId);
             if (existing == null)
                 return null;
-
+            var existingName = existing.ProductName;
             existing.ProductName = request.ProductName ?? existing.ProductName;
             existing.Category = request.Category.ToString() ?? existing.Category;
             existing.UnitPrice = request.UnitPrice ?? existing.UnitPrice;
             existing.QuantityInStock = request.QuantityInStock ?? existing.QuantityInStock;
 
             var updated = await _repo.UpdateProduct(existing);
+
+            if (updated!=null && existingName != updated?.ProductName)
+            {
+                await _rabbitmqPublisher.Publish("product.update.name", new ProductNameUpdateMessage(updated.ProductId, updated.ProductName));   
+            }
+
             return updated == null ? null : MapToResponse(updated);
         }
 

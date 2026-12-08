@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using BuisnessLogicLayer.Services;
 using BuisnessLogicLayer.Validations;
+using BuisnessLogicLayer.RabbitMQ;
 
 namespace BuisnessLogicLayer
 {
@@ -10,6 +11,7 @@ namespace BuisnessLogicLayer
         {
             services.AddScoped<IProductService, ProductService>();
             services.AddTransient<ValidatorFactory>();
+            services.AddTransient<IRabbitMQPublisher,RabbitMQPublisher>();
             return services;
         }
     }
